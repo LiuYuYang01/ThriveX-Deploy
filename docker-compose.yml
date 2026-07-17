@@ -1,0 +1,74 @@
+name: thrivex
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-thrivex_root_password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-thrivex}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./apps/ThriveX-Server/ThriveX.sql:/docker-entrypoint-initdb.d/01-thrivex.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  server:
+    build: ./apps/ThriveX-Server
+    restart: unless-stopped
+    environment:
+      PORT: 9003
+      DB_INFO: mysql:3306/${MYSQL_DATABASE:-thrivex}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-thrivex_root_password}
+      FILE_DIR: /app/upload/
+      JAVA_OPTS: ${JAVA_OPTS:-}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - server_upload:/app/upload
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-9003}:9003"
+
+  blog:
+    build:
+      context: ./apps/ThriveX-Blog
+      args:
+        NEXT_PUBLIC_PROJECT_API: ${PUBLIC_API_URL:-http://localhost:9003/api}
+    restart: unless-stopped
+    environment:
+      PORT: 9001
+      HOSTNAME: 0.0.0.0
+      NEXT_PUBLIC_PROJECT_API: ${PUBLIC_API_URL:-http://localhost:9003/api}
+      PROJECT_API_INTERNAL: ${PROJECT_API_INTERNAL:-http://server:9003/api}
+      CACHE_CLIENT_STALE: ${CACHE_CLIENT_STALE:-300}
+      TZ: ${TZ:-Asia/Shanghai}
+    depends_on:
+      - server
+    ports:
+      - "${BLOG_PORT:-9001}:9001"
+
+  admin:
+    build:
+      context: ./apps/ThriveX-Admin
+      args:
+        VITE_PROJECT_API: ${PUBLIC_API_URL:-http://localhost:9003/api}
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "${ADMIN_PORT:-9002}:80"
+
+volumes:
+  mysql_data:
+  server_upload:

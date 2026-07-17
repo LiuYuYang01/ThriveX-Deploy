@@ -1,0 +1,6 @@
+.git
+apps/**/.git
+apps/**/node_modules
+apps/**/.next
+apps/**/dist
+apps/**/target
