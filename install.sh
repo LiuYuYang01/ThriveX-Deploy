@@ -128,9 +128,9 @@ prompt_config() {
 
   if [[ "$remote" -eq 1 ]]; then
     DEPLOY_REPO="${DEPLOY_REPO:-$DEFAULT_DEPLOY_REPO}"
-    log "远程安装模式，使用默认 Deploy 仓库配置"
+    log "当前：远程安装模式"
   else
-    log "本地仓库安装，跳过 Deploy 仓库配置"
+    log "当前：本地仓库安装"
   fi
 
   BLOG_PORT="$(ask "博客端口" "$BLOG_PORT")"
@@ -141,7 +141,8 @@ prompt_config() {
 
   SERVER_PORT="$(ask "接口端口" "$SERVER_PORT")"
   [[ "$SERVER_PORT" =~ ^[0-9]+$ ]] || die "接口端口必须是数字：$SERVER_PORT"
-  if [[ -z "$PUBLIC_API_URL_CUSTOM" ]]; then
+  # 未显式指定 PUBLIC_API_URL 时，随接口端口同步默认值
+  if [[ -z "${PUBLIC_API_URL_CUSTOM:-}" ]]; then
     PUBLIC_API_URL="http://localhost:${SERVER_PORT}/api"
   fi
 
