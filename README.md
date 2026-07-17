@@ -12,7 +12,7 @@
 将本仓库推到 GitHub/Gitee 后：
 
 ```bash
-curl -fsSL https://cdn.jsdelivr.net/gh/LiuYuYang01/ThriveX-Deploy@master/install.sh \
+curl -fsSL https://cdn.jsdelivr.net/gh/LiuYuYang01/ThriveX-Deploy@main/install.sh \
   | bash
 ```
 
